@@ -377,6 +377,29 @@ test('a failed poll of a ready server names its own error in the band', async ($
 	expect(await band($)).toEqual({text: `· ${ACTIVITY_FAILED}`, hrefs: []});
 });
 
+test('a failed poll is logged once for as long as its cause stays', async ($, on) => {
+	const {clock} = world(on, [[START], FAILED, FAILED, [ACTIVITY], FAILED]);
+	const logged: unknown[] = [];
+
+	on('ui.log', (_, e) => {
+		logged.push(e);
+
+		return {value: undefined};
+	});
+
+	await start($);
+	await run($, SUBSCRIBE, {change: 123});
+	await clock.advance(POLL_INTERVAL_MS);
+	await clock.advance(POLL_INTERVAL_MS);
+
+	expect(logged).toHaveLength(1);
+
+	await clock.advance(POLL_INTERVAL_MS);
+	await clock.advance(POLL_INTERVAL_MS);
+
+	expect(logged).toHaveLength(2);
+});
+
 test('a failed poll names the cause in the band until a poll succeeds', async ($, on) => {
 	const {server, clock} = world(on, [[START], FAILED, [{...ACTIVITY, url: URL_123}]]);
 
