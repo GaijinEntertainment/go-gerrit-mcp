@@ -377,26 +377,43 @@ test('a failed poll of a ready server names its own error in the band', async ($
 	expect(await band($)).toEqual({text: `· ${ACTIVITY_FAILED}`, hrefs: []});
 });
 
-test('a failed poll is logged once for as long as its cause stays', async ($, on) => {
-	const {clock} = world(on, [[START], FAILED, FAILED, [ACTIVITY], FAILED]);
-	const logged: unknown[] = [];
+test('failed polls are logged at the first failure and at the recovery, and slow down between them', async ($, on) => {
+	const {calls, clock, server} = world(on, [[START], FAILED, FAILED, FAILED, FAILED, FAILED, [START], [START]]);
+	const logged: string[] = [];
+	const pollsAfter = async (intervals: number) => {
+		for (let passed = 0; passed < intervals; passed += 1) {
+			await clock.advance(POLL_INTERVAL_MS);
+		}
+
+		return calls.length - 1;
+	};
 
 	on('ui.log', (_, e) => {
-		logged.push(e);
+		logged.push(e.text);
 
 		return {value: undefined};
 	});
 
 	await start($);
 	await run($, SUBSCRIBE, {change: 123});
-	await clock.advance(POLL_INTERVAL_MS);
-	await clock.advance(POLL_INTERVAL_MS);
 
-	expect(logged).toHaveLength(1);
+	expect(await pollsAfter(1)).toBe(1);
 
-	await clock.advance(POLL_INTERVAL_MS);
-	await clock.advance(POLL_INTERVAL_MS);
+	server.info = REJECTED;
 
+	expect(await pollsAfter(1)).toBe(2);
+	expect(await pollsAfter(1)).toBe(2);
+	expect(await pollsAfter(1)).toBe(3);
+	expect(await pollsAfter(2)).toBe(3);
+	expect(await pollsAfter(1)).toBe(4);
+	expect(await pollsAfter(3)).toBe(4);
+	expect(await pollsAfter(1)).toBe(5);
+	expect(await pollsAfter(3)).toBe(5);
+	expect(logged).toEqual([`gerrit-review-notifications: poll failed: ${ACTIVITY_FAILED}`]);
+
+	expect(await pollsAfter(1)).toBe(6);
+	expect(logged[1]).toBe('gerrit-review-notifications: the server answers again after 5 failed polls');
+	expect(await pollsAfter(1)).toBe(7);
 	expect(logged).toHaveLength(2);
 });
 

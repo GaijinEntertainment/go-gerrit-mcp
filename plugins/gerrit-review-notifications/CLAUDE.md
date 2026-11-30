@@ -22,8 +22,10 @@ Run every command in this file from `plugins/`.
 - `subscribe_change` first calls `get_server_info` and refuses unless the server is in state `ready` and offers
   `get_review_activity`. A server without `get_server_info` is too old or is not go-gerrit-mcp.
 - A refusal, or a failed poll, stores the cause in `serverProblem`, which the band shows; a failed poll asks
-  `get_server_info` for the cause and keeps its own error when the server is ready, and it logs the cause only when
-  the cause differs from the stored one. A subscription or a poll whose `get_review_activity` call succeeds clears it.
+  `get_server_info` for the cause and keeps its own error when the server is ready. A subscription or a poll whose
+  `get_review_activity` call succeeds clears it.
+- Polls that fail in a row are logged twice: at the first failure, and when a poll succeeds again. After the k-th
+  failure in a row the next poll waits k intervals, 4 at most; a success returns to one interval.
 - `subscribe_change` then calls `get_review_activity` without `since` and stores the returned `since`, `status`, and
   `url` for the change in `$.state`.
 - A `$.clock.every` timer calls `get_review_activity` with the stored `since` and `status` of every subscription, in

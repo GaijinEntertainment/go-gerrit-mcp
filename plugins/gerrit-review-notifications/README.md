@@ -64,7 +64,8 @@ activity is skipped by default, and accounts or message patterns can be excluded
 
 - A subscription does not outlive its session: a new session, and a session restarted with `--continue`, starts with
   none.
-- The poll interval is fixed at 60 seconds.
+- The poll interval is fixed at 60 seconds. While polls fail, the mod waits longer between them, up to 4 minutes, and
+  says once that polling failed and once that the server answers again.
 - `subscribe_change` takes a change number. For a Change-Id or `project~number`, the agent gets the number from
   `get_change` first.
 - The row of the short prompt keeps Claude Code's own drawing: a mod cannot redraw the row of a prompt it submitted.

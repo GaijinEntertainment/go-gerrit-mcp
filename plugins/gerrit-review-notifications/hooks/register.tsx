@@ -5,6 +5,7 @@ import type {Subscription} from '../types';
 
 const PLUGIN = 'gerrit-review-notifications';
 const POLL_INTERVAL_MS = 60_000;
+const MAX_INTERVALS_BETWEEN_FAILED_POLLS = 4;
 
 const subscriptions = atom(
 	{plugin: 'gerrit-review-notifications', key: 'subscriptions'} as const,
@@ -85,6 +86,8 @@ const announced = (entry: ActivityEntry): string => {
 };
 
 let isPolling = false;
+let failedPolls = 0;
+let intervalsToSkip = 0;
 let timer: Timer | undefined;
 
 // constraint: the engine passes tool input through unchecked, and a model sends a change number as a string as
@@ -195,6 +198,8 @@ const poll = async ($: EngineInterface, server: string) => {
 		if (requests.length === 0) {
 			timer?.cancel();
 			timer = undefined;
+			failedPolls = 0;
+			intervalsToSkip = 0;
 
 			return;
 		}
@@ -202,6 +207,11 @@ const poll = async ($: EngineInterface, server: string) => {
 		const entries = await fetchActivity($, server, requests);
 
 		await update($, serverProblem, () => '');
+
+		if (failedPolls > 0) {
+			$.ui.log(`${PLUGIN}: the server answers again after ${failedPolls} failed polls`);
+			failedPolls = 0;
+		}
 
 		for (const entry of entries) {
 			if (entry.error !== undefined) {
@@ -238,15 +248,24 @@ const poll = async ($: EngineInterface, server: string) => {
 
 const ensurePolling = ($: EngineInterface, server: string) => {
 	timer ??= $.clock.every(POLL_INTERVAL_MS, () => {
+		if (intervalsToSkip > 0) {
+			intervalsToSkip -= 1;
+
+			return;
+		}
+
 		poll($, server).catch(async (error: unknown) => {
 			const problem = await assertServerReady($, server).then(
 				() => messageOf(error),
 				(checked: unknown) => messageOf(checked),
 			);
 
-			if (problem !== (await read($, serverProblem))) {
+			if (failedPolls === 0) {
 				$.ui.log(`${PLUGIN}: poll failed: ${problem}`);
 			}
+
+			failedPolls += 1;
+			intervalsToSkip = Math.min(failedPolls, MAX_INTERVALS_BETWEEN_FAILED_POLLS) - 1;
 
 			await update($, serverProblem, () => problem);
 		});
