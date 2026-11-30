@@ -1,6 +1,6 @@
 {
 	"name": "gerrit-review-notifications",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Follows Gerrit changes and delivers new review activity into the Claude Code session",
 	"author": {
 		"name": "xobotyi"
