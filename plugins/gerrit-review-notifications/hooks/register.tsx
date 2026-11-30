@@ -244,7 +244,10 @@ const ensurePolling = ($: EngineInterface, server: string) => {
 				(checked: unknown) => messageOf(checked),
 			);
 
-			$.ui.log(`${PLUGIN}: poll failed: ${problem}`);
+			if (problem !== (await read($, serverProblem))) {
+				$.ui.log(`${PLUGIN}: poll failed: ${problem}`);
+			}
+
 			await update($, serverProblem, () => problem);
 		});
 	});
