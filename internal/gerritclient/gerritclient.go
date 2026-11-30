@@ -51,7 +51,10 @@ type Client struct {
 // the instance by fetching the calling account. A failure is reported with
 // Gerrit's own message where one exists.
 func New(ctx context.Context, cfg *config.Config) (*Client, error) {
-	g, err := gerrit.NewClient(ctx, cfg.GerritURL, &http.Client{Timeout: httpTimeout})
+	g, err := gerrit.NewClient(ctx, cfg.GerritURL, &http.Client{
+		Timeout:   httpTimeout,
+		Transport: retryTransport{next: http.DefaultTransport},
+	})
 	if err != nil {
 		return nil, ErrClientInit.Wrap(err)
 	}
