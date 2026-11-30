@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -60,6 +61,30 @@ func Test_New(t *testing.T) {
 		self := client.Self()
 		assert.Equal(t, 42, self.AccountID)
 		assert.Equal(t, "bot", self.Username)
+	})
+
+	t.Run("a credential check that lost its connection is sent again", func(t *testing.T) {
+		t.Parallel()
+
+		var requests atomic.Int32
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if requests.Add(1) == 1 {
+				conn, _, err := http.NewResponseController(w).Hijack()
+				if assert.NoError(t, err) {
+					assert.NoError(t, conn.Close())
+				}
+
+				return
+			}
+
+			_, _ = w.Write([]byte(")]}'\n{\"_account_id\":42,\"username\":\"bot\"}"))
+		}))
+		t.Cleanup(srv.Close)
+
+		_, err := gerritclient.New(t.Context(), testConfig(srv.URL))
+		require.NoError(t, err)
+		assert.EqualValues(t, 2, requests.Load())
 	})
 
 	t.Run("bad credentials surface gerrit message", func(t *testing.T) {
