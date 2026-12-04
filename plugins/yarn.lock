@@ -41,9 +41,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@go-gerrit-mcp/plugins@workspace:."
   dependencies:
-    "@types/node": "npm:^26.6.10"
+    "@types/node": "npm:^26.6.11"
     "@ver0/oxlint-config": "npm:^2.0.4"
-    rumdl: "npm:^0.3.6"
+    rumdl: "npm:^0.3.10"
     typescript: "npm:^7.0.2"
     vite-plus: "npm:^1.8.0"
   languageName: unknown
@@ -376,51 +376,51 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rumdl/cli-darwin-arm64@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-darwin-arm64@npm:0.3.6"
+"@rumdl/cli-darwin-arm64@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-darwin-arm64@npm:0.3.10"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@rumdl/cli-darwin-x64@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-darwin-x64@npm:0.3.6"
+"@rumdl/cli-darwin-x64@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-darwin-x64@npm:0.3.10"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-arm64-musl@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-linux-arm64-musl@npm:0.3.6"
+"@rumdl/cli-linux-arm64-musl@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-linux-arm64-musl@npm:0.3.10"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-arm64@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-linux-arm64@npm:0.3.6"
+"@rumdl/cli-linux-arm64@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-linux-arm64@npm:0.3.10"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-x64-musl@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-linux-x64-musl@npm:0.3.6"
+"@rumdl/cli-linux-x64-musl@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-linux-x64-musl@npm:0.3.10"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-x64@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-linux-x64@npm:0.3.6"
+"@rumdl/cli-linux-x64@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-linux-x64@npm:0.3.10"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rumdl/cli-win32-x64@npm:0.3.6":
-  version: 0.3.6
-  resolution: "@rumdl/cli-win32-x64@npm:0.3.6"
+"@rumdl/cli-win32-x64@npm:0.3.10":
+  version: 0.3.10
+  resolution: "@rumdl/cli-win32-x64@npm:0.3.10"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -537,12 +537,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^26.6.10":
-  version: 26.6.10
-  resolution: "@types/node@npm:26.6.10"
+"@types/node@npm:^26.6.11":
+  version: 26.6.11
+  resolution: "@types/node@npm:26.6.11"
   dependencies:
     undici-types: "npm:~8.9.0"
-  checksum: 10c0/d249c40c72ee1e61aeb9633263e5ebf428359206926a2ca12435cf7112e09a49aa5ef7a787e413fdf66b9ad8f41fb474eeb4e18e31e9b49a64033393e888ce56
+  checksum: 10c0/9771f1140557ee98f65de05fdc50a4da8d0e602bbbedf206b41f679f95fb52c9a39d854ad813dc3e4f1fb9a4c22f1b4d324607eb299670c515d3ab093701e815
   languageName: node
   linkType: hard
 
@@ -1562,17 +1562,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rumdl@npm:^0.3.6":
-  version: 0.3.6
-  resolution: "rumdl@npm:0.3.6"
+"rumdl@npm:^0.3.10":
+  version: 0.3.10
+  resolution: "rumdl@npm:0.3.10"
   dependencies:
-    "@rumdl/cli-darwin-arm64": "npm:0.3.6"
-    "@rumdl/cli-darwin-x64": "npm:0.3.6"
-    "@rumdl/cli-linux-arm64": "npm:0.3.6"
-    "@rumdl/cli-linux-arm64-musl": "npm:0.3.6"
-    "@rumdl/cli-linux-x64": "npm:0.3.6"
-    "@rumdl/cli-linux-x64-musl": "npm:0.3.6"
-    "@rumdl/cli-win32-x64": "npm:0.3.6"
+    "@rumdl/cli-darwin-arm64": "npm:0.3.10"
+    "@rumdl/cli-darwin-x64": "npm:0.3.10"
+    "@rumdl/cli-linux-arm64": "npm:0.3.10"
+    "@rumdl/cli-linux-arm64-musl": "npm:0.3.10"
+    "@rumdl/cli-linux-x64": "npm:0.3.10"
+    "@rumdl/cli-linux-x64-musl": "npm:0.3.10"
+    "@rumdl/cli-win32-x64": "npm:0.3.10"
   dependenciesMeta:
     "@rumdl/cli-darwin-arm64":
       optional: true
@@ -1590,7 +1590,7 @@ __metadata:
       optional: true
   bin:
     rumdl: bin/rumdl
-  checksum: 10c0/1e363fcbffba2c147aa425f468d01c2dda3cdc38836307404cb4d623a4ecbe79e66d8c3b4fcefc94f0e8c3f2587e46d90aa28cf93b13475254d632cdd3027f8e
+  checksum: 10c0/75a022ae5077ce5cec4beb0c6553bac96007696838b705bf92ce0d9043f8d73fe3b1176e9f5cea306de72a6eb99ba273a0820df1a2467916056d1a1a01a7c51b
   languageName: node
   linkType: hard
 
