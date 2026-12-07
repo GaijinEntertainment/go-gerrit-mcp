@@ -359,7 +359,7 @@ export const register: Register = (on, options) => {
 		}
 
 		return (
-			<Box>
+			<Box flexWrap="wrap">
 				<Text color="success">● </Text>
 				<Text weight="semibold">Gerrit</Text>
 				<Text dimColor> · subscribed to {changes.length === 1 ? 'change' : `${changes.length} changes:`}</Text>

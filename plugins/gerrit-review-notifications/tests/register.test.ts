@@ -301,6 +301,20 @@ test('the band above the prompt names the subscribed changes', async ($, on) => 
 	expect(await band($)).toEqual({text: '· subscribed to change', hrefs: [URL_123]});
 });
 
+test('the row of the band may wrap between the changes', async ($, on) => {
+	world(on, [[START]]);
+
+	await start($);
+	await run($, SUBSCRIBE, {change: 123});
+
+	const ui = await $.ui.mount(BAND);
+	const row = await ui.find({type: 'Box', text: /subscribed to/});
+
+	await ui.unmount();
+
+	expect(row?.props.flexWrap).toBe('wrap');
+});
+
 test('a server without get_server_info is refused at subscribe, and the band says so', async ($, on) => {
 	const {calls} = world(on, [[START]], undefined, null);
 
