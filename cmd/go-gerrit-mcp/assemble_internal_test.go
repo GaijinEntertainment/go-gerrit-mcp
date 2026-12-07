@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
@@ -289,6 +293,126 @@ func Test_Connect(t *testing.T) {
 		assert.Equal(t, "required environment variables are not set: GERRIT_USERNAME, GERRIT_TOKEN", conn.reason)
 		assert.Nil(t, conn.client)
 	})
+}
+
+func Test_Reconnect(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		giveStatus int
+		wantState  string
+		wantTools  []string
+	}{
+		{
+			name:       "gerrit accepts the credentials",
+			giveStatus: http.StatusOK,
+			wantState:  "ready",
+			wantTools:  append(readGroupTools(), "get_server_info"),
+		},
+		{
+			name:       "gerrit rejects the credentials",
+			giveStatus: http.StatusUnauthorized,
+			wantState:  "credentials_rejected",
+			wantTools:  []string{"get_server_info"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var isGerritUp atomic.Bool
+
+			s, session, toolsChanged := unreachableServer(t, func(w http.ResponseWriter, _ *http.Request) {
+				switch {
+				case !isGerritUp.Load():
+					w.WriteHeader(http.StatusBadGateway)
+				case tt.giveStatus != http.StatusOK:
+					w.WriteHeader(tt.giveStatus)
+				default:
+					_, _ = w.Write([]byte(stubSelfJSON))
+				}
+			})
+
+			assert.Equal(t, []string{"get_server_info"}, toolNames(t, session))
+			assert.Equal(t, "unreachable", serverInfo(t, session)["state"])
+
+			isGerritUp.Store(true)
+
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+
+			s.reconnect(ctx, slog.New(slog.DiscardHandler), time.Millisecond)
+
+			select {
+			case <-toolsChanged:
+			case <-ctx.Done():
+				require.Fail(t, "the client got no tools/list_changed notification")
+			}
+
+			assert.ElementsMatch(t, tt.wantTools, toolNames(t, session))
+			assert.Equal(t, tt.wantState, serverInfo(t, session)["state"])
+		})
+	}
+
+	t.Run("stops with its context while gerrit stays unreachable", func(t *testing.T) {
+		t.Parallel()
+
+		s, session, _ := unreachableServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadGateway)
+		})
+
+		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+		defer cancel()
+
+		s.reconnect(ctx, slog.New(slog.DiscardHandler), time.Millisecond)
+
+		assert.Equal(t, "unreachable", serverInfo(t, session)["state"])
+	})
+}
+
+// unreachableServer assembles a server whose startup credential check got
+// the answer of handler, which must leave it unreachable, and connects a
+// client to it. The channel receives when the client is told that the tool
+// list changed.
+func unreachableServer(t *testing.T, handler http.HandlerFunc) (*server, *mcp.ClientSession, <-chan struct{}) {
+	t.Helper()
+
+	gerrit := httptest.NewServer(handler)
+	t.Cleanup(gerrit.Close)
+
+	cfg := testConfig()
+
+	cfg.GerritURL, cfg.Username, cfg.Token = gerrit.URL, "bot", "s3cret"
+
+	conn := connect(t.Context(), cfg)
+	require.Equal(t, tools.StateUnreachable, conn.state)
+
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+
+	s, err := assemble(cfg, conn, serverTransport)
+	require.NoError(t, err)
+
+	_, err = s.mcp.Connect(t.Context(), s.transport, nil)
+	require.NoError(t, err)
+
+	toolsChanged := make(chan struct{}, 1)
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "probe", Version: "0"}, &mcp.ClientOptions{
+		ToolListChangedHandler: func(context.Context, *mcp.ToolListChangedRequest) {
+			select {
+			case toolsChanged <- struct{}{}:
+			default:
+			}
+		},
+	})
+
+	session, err := client.Connect(t.Context(), clientTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close() })
+
+	return s, session, toolsChanged
 }
 
 func serverInfo(t *testing.T, session *mcp.ClientSession) map[string]any {

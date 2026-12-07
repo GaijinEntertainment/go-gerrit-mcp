@@ -12,7 +12,9 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
+	"time"
 
 	"dev.gaijin.team/go/golib/e"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -40,8 +42,12 @@ const instructions = "Gerrit code review over MCP. A Gerrit change is one commit
 	"and get_server_info return JSON, addressed to a program."
 
 const notReadyInstructions = "Gerrit code review over MCP, not ready: this server cannot reach Gerrit with its " +
-	"configuration, so it offers get_server_info only. Tell the user to correct the cause below and restart " +
-	"this MCP server. Cause: "
+	"configuration, so it offers get_server_info only. get_server_info reports the state. In state " +
+	"unreachable this server checks Gerrit again by itself and offers its tools once Gerrit accepts the " +
+	"credentials. In any other state, tell the user to correct the cause below and restart this MCP server. " +
+	"Cause: "
+
+const reconnectInterval = 15 * time.Second
 
 // version is stamped by the release pipeline via ldflags.
 var version = "dev"
@@ -95,11 +101,22 @@ func run(lgr *slog.Logger) error {
 		)
 	}
 
-	return s.run(ctx)
+	var reconnecting sync.WaitGroup
+
+	if conn.state == tools.StateUnreachable {
+		reconnecting.Go(func() { s.reconnect(ctx, lgr, reconnectInterval) })
+	}
+
+	err = s.run(ctx)
+
+	stop()
+	reconnecting.Wait()
+
+	return err
 }
 
-// gerritConn is the outcome of the startup credential check: a client in
-// state ready, or a nil client with the state and the reason.
+// gerritConn is the outcome of a credential check: a client in state ready,
+// or a nil client with the state and the reason.
 type gerritConn struct {
 	client *gerritclient.Client
 	state  tools.ServerState
@@ -185,6 +202,32 @@ func (s *server) register(conn gerritConn) {
 	}
 
 	registerServerInfo(s.mcp, s.cfg, conn, s.enabled)
+}
+
+// reconnect repeats the credential check every interval while Gerrit stays
+// unreachable, and registers the first other outcome. It returns then, or
+// when ctx ends.
+func (s *server) reconnect(ctx context.Context, lgr *slog.Logger, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+
+		conn := connect(ctx, s.cfg)
+		if conn.state == tools.StateUnreachable {
+			continue
+		}
+
+		s.register(conn)
+		lgr.Info("gerrit is reachable", "state", conn.state, "reason", conn.reason)
+
+		return
+	}
 }
 
 func newMCPServer(instructions string) *mcp.Server {

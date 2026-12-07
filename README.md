@@ -265,7 +265,7 @@ Notes:
 
 ## Server readiness
 
-The server checks its Gerrit connection once, at startup. `get_server_info` reports the outcome as `state`, with a
+The server checks its Gerrit connection at startup. `get_server_info` reports the outcome as `state`, with a
 `reason` when the state is not `ready`:
 
 | State                  | Meaning                                                                  |
@@ -277,8 +277,14 @@ The server checks its Gerrit connection once, at startup. `get_server_info` repo
 
 A server in a state other than `ready` stays up and registers `get_server_info` alone. The tool result, the server
 instructions, and stderr name the reason, so the agent can tell the user what to correct. A stdio server that exits
-can show only as a closed connection in the client, which loses the reason. The server does not check again: correct the
-cause and restart the server.
+can show only as a closed connection in the client, which loses the reason.
+
+A server in state `unreachable` repeats the check every 15 seconds. The first check that ends in another state is the
+last: the server registers the enabled tools when Gerrit accepts the credentials, or reports `credentials_rejected`,
+and tells the client that its tool list changed. The server
+instructions go to a client once, so after a recovery they still name the cause that held at startup;
+`get_server_info` reports the current state. In state `not_configured` or `credentials_rejected` the server does not
+check again: correct the cause and restart the server.
 
 `get_server_info` is registered in every state. No group selects it and no tool filter removes it.
 
