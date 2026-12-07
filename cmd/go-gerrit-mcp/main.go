@@ -91,7 +91,7 @@ func run(lgr *slog.Logger) error {
 		lgr.Info("serving over stdio",
 			"account", conn.client.Self().Username,
 			"groups", cfg.Groups,
-			"tools", s.tools,
+			"tools", s.enabled,
 		)
 	}
 
@@ -131,12 +131,14 @@ func connect(ctx context.Context, cfg *config.Config) gerritConn {
 	}
 }
 
-// server is an assembled MCP server: the transport it runs over and the
-// names of the tools it registered.
+// server is an assembled MCP server: the transport it runs over, its
+// configuration, and the names of the Gerrit tools that the configuration
+// enables.
 type server struct {
 	mcp       *mcp.Server
 	transport mcp.Transport
-	tools     []string
+	cfg       *config.Config
+	enabled   []string
 }
 
 // assemble builds the MCP server over the given transport: capability-group
@@ -148,31 +150,41 @@ func assemble(cfg *config.Config, conn gerritConn, transport mcp.Transport) (*se
 		return nil, err
 	}
 
+	startInstructions := instructions
 	if conn.client == nil {
-		srv := newMCPServer(notReadyInstructions + conn.reason)
-		registerServerInfo(srv, cfg, conn, nil)
-
-		return &server{mcp: srv, transport: transport, tools: nil}, nil
+		startInstructions = notReadyInstructions + conn.reason
 	}
 
-	srv := newMCPServer(instructions)
+	s := &server{mcp: newMCPServer(startInstructions), transport: transport, cfg: cfg, enabled: enabled}
+	s.register(conn)
+
+	return s, nil
+}
+
+// register registers get_server_info with the state of conn and, when conn
+// is ready, the enabled Gerrit tools. A later call replaces what an earlier
+// call registered.
+func (s *server) register(conn gerritConn) {
+	if conn.client == nil {
+		registerServerInfo(s.mcp, s.cfg, conn, nil)
+
+		return
+	}
 
 	filters := activity.Filters{
 		Self:            conn.client.Self(),
-		IncludeOwn:      cfg.ActivityIncludeOwn,
-		ExcludeAccounts: cfg.ActivityExcludeAccounts,
-		ExcludePatterns: cfg.ActivityExcludePatterns,
+		IncludeOwn:      s.cfg.ActivityIncludeOwn,
+		ExcludeAccounts: s.cfg.ActivityExcludeAccounts,
+		ExcludePatterns: s.cfg.ActivityExcludePatterns,
 	}
 
 	for _, t := range tools.All(conn.client, filters) {
-		if slices.Contains(enabled, t.Name) {
-			t.Register(srv)
+		if slices.Contains(s.enabled, t.Name) {
+			t.Register(s.mcp)
 		}
 	}
 
-	registerServerInfo(srv, cfg, conn, enabled)
-
-	return &server{mcp: srv, transport: transport, tools: enabled}, nil
+	registerServerInfo(s.mcp, s.cfg, conn, s.enabled)
 }
 
 func newMCPServer(instructions string) *mcp.Server {
