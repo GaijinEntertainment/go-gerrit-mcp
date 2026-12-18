@@ -11,11 +11,11 @@
 		"typecheck": "tsc"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.11",
+		"@types/node": "^26.6.12",
 		"@ver0/oxlint-config": "^2.0.4",
-		"rumdl": "^0.3.11",
+		"rumdl": "^0.4.1",
 		"typescript": "^7.0.2",
-		"vite-plus": "^1.9.0"
+		"vite-plus": "^1.10.0"
 	},
 	"resolutions": {
 		"tar": "^8.0.0"
